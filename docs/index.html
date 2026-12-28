@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Voice Cost · Ghost Quinn</title><style>*{box-sizing:border-box}body{--sub:#b7b7b7;background:#111318;color:#f9f4e9;font:16px/1.5 system-ui;margin:36px auto;padding:0 20px;max-width:640px}header{border-top:4px solid #ff7536;padding-top:12px;font:14px monospace;margin-bottom:20px}header button{color:inherit;background:none;border:0;float:right;cursor:pointer}
+.compare{color:inherit;font-size:15px}.compare .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}.compare label{font-size:13px;display:block}.compare input{padding:9px;display:block;width:100%;border:1px solid #84868c;background:transparent;color:inherit;font:16px monospace;margin-top:4px;border-radius:5px}.compare button{cursor:pointer;background:transparent;border:1px solid #888;padding:5px 10px;border-radius:6px;color:inherit;font-size:13px}.compare .results{background:#ffe4bb;color:#211f1b;padding:17px 21px;border-radius:7px;margin:16px 0;font-size:14px}.compare .result{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.compare .rail{height:7px;background:#ecd1a8;border-radius:2px;margin:5px 0 12px}.compare .rail i{display:block;height:100%;background:#28221c}.compare .rail .fullbar{background:#e45822}.compare .gap{font-size:23px;overflow-wrap:anywhere}.compare .breakdown{font-size:13px;margin-top:8px;color:#524935}.compare .error{color:#fa7540}.compare .line{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:12px 0}.compare .disclose{color:var(--sub);font-size:13px}.compare h2{font-size:21px;margin:8px 0}
+</style><header>Ghost Quinn / A1<button id="switch">简体中文</button></header><section><div class="compare" data-ui="0"><h2>Voice Cost</h2><div class="line">Example rates · USD per month<button data-reset>Reset</button></div><div class="fields"><label>Hours online per day<input required type="number" min="0" max="24" value="8" step="any"></label><label>Days per month<input required type="number" min="0" max="31" value="30" step="1"></label><label>Your speech (% of time)<input required type="number" min="0" max="100" value="25" step="any"></label><label>AI replies (% of time)<input required type="number" min="0" max="100" value="10" step="any"></label><label>Input (USD / minute)<input required type="number" min="0" max="10000" value="0.01" step="any"></label><label>Output (USD / minute)<input required type="number" min="0" max="10000" value="0.02" step="any"></label></div><p class="error" hidden>Check the inputs. Hours must be 0–24, days 0–31, shares 0–100% and prices 0–10,000.</p><div class="results" aria-live="polite"><div class="result">Only your speech billed as input<b class="active">$64.80</b></div><div class="rail"><i class="activebar" style="width:37.5%"></i></div><div class="result">All connected time billed as input<b class="full">$172.80</b></div><div class="rail"><i class="fullbar" style="width:100%"></i></div><div class="result">Monthly difference<b class="gap">$108.00</b></div><div class="breakdown">Input covers 3,600 minutes of speech or 14,400 minutes online. Both include 1,440 minutes of replies.</div></div><p class="disclose">Use your own per-minute rates. Input and output may overlap. Both models bill replies separately. These are illustrative scenarios, excluding token charges, subscription fees and taxes.</p></div></section><section hidden><div class="compare" data-ui="1"><h2>语音账单</h2><div class="line">示例费率 · 每月美元<button data-reset>重置</button></div><div class="fields"><label>每天在线小时<input required type="number" min="0" max="24" value="8" step="any"></label><label>每月天数<input required type="number" min="0" max="31" value="30" step="1"></label><label>你说话的时长占比 (%)<input required type="number" min="0" max="100" value="25" step="any"></label><label>AI 回复时长占比 (%)<input required type="number" min="0" max="100" value="10" step="any"></label><label>输入单价（美元 / 分钟）<input required type="number" min="0" max="10000" value="0.01" step="any"></label><label>输出单价（美元 / 分钟）<input required type="number" min="0" max="10000" value="0.02" step="any"></label></div><p class="error" hidden>请检查输入。小时为 0–24，天数为 0–31 的整数，占比为 0–100%，费率为 0–10000。</p><div class="results" aria-live="polite"><div class="result">只计人声输入<b class="active">$64.80</b></div><div class="rail"><i class="activebar" style="width:37.5%"></i></div><div class="result">按在线全程计输入<b class="full">$172.80</b></div><div class="rail"><i class="fullbar" style="width:100%"></i></div><div class="result">每月相差<b class="gap">$108.00</b></div><div class="breakdown">输入按人声计 3,600 分钟，按全程计 14,400 分钟。两种方案的回复都是 1,440 分钟。</div></div><p class="disclose">请替换为实际每分钟单价。输入与回复时长可重叠，两种方案都另计回复。仅模拟按分钟计费，不含 Token 计费、订阅费及税。</p></div></section><script>function compare(hours,days,talk,reply,inputRate,outputRate){
+  const connected=hours*days*60
+  const voice=connected*talk/100
+  const playback=connected*reply/100
+  const outputCost=playback*outputRate
+  return {
+    active:voice*inputRate+outputCost,
+    full:connected*inputRate+outputCost,
+    gap:(connected-voice)*inputRate,
+    voice,connected,playback
+  }
+}
+function update(form){
+  const inputs=[...form.querySelectorAll('input')]
+  const zh=form.dataset.ui==='1'
+  const error=form.querySelector('.error')
+  const results=form.querySelector('.results')
+  const invalid=inputs.some(field=>!field.validity.valid||!Number.isFinite(field.valueAsNumber))
+  error.hidden=!invalid
+  results.hidden=invalid
+  if(invalid)return
+  const v=compare(...inputs.map(x=>x.valueAsNumber))
+  const money=x=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(x)
+  for(const field of ['active','full','gap'])form.querySelector('.'+field).textContent=money(v[field])
+  form.querySelector('.activebar').style.width=(v.full>0?100*v.active/v.full:0)+'%'
+  form.querySelector('.fullbar').style.width=(v.full>0?100:0)+'%'
+  const mins=x=>x.toLocaleString('en-US',{maximumFractionDigits:2})
+  form.querySelector('.breakdown').textContent=zh?
+    '输入按人声计 '+mins(v.voice)+' 分钟，按全程计 '+mins(v.connected)+' 分钟。两种方案的回复都是 '+mins(v.playback)+' 分钟。':
+    'Input covers '+mins(v.voice)+' minutes of speech or '+mins(v.connected)+' minutes online. Both include '+mins(v.playback)+' minutes of replies.'
+}
+document.addEventListener('input',e=>{
+  const form=e.target.closest('.compare')
+  if(form)update(form)
+})
+document.addEventListener('click',e=>{
+  const reset=e.target.closest('[data-reset]')
+  if(!reset)return
+  const form=reset.closest('.compare')
+  form.querySelectorAll('input').forEach(field=>field.value=field.defaultValue)
+  update(form)
+})
+
+const panels=document.querySelectorAll('section')
+let current=0
+document.querySelector('#switch').onclick=event=>{
+ const next=1-current
+ panels[current].querySelectorAll('input').forEach((input,k)=>{panels[next].querySelectorAll('input')[k].value=input.value})
+ update(panels[next].querySelector('.compare'))
+ panels[current].hidden=true
+ panels[next].hidden=false
+ current=next
+ document.documentElement.lang=current?'zh-CN':'en'
+ event.target.textContent=current?'English':'简体中文'
+}
+</script></html>
